@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crosshair Lab — Editor de miras para FPS | z4vek</title>
+<meta name="description" content="Crosshair Lab: diseña, previsualiza y guarda miras para Valorant y otros FPS. Overlay, perfiles JSON y atajos. Para Windows.">
+<style>
+  :root {
+    --bg: #07090b;
+    --panel: #0e1216;
+    --panel-2: #141a20;
+    --line: #1f2831;
+    --text: #e8eef2;
+    --muted: #8a99a6;
+    --accent: #00e5ff;
+    --accent-dim: rgba(0, 229, 255, .14);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(7, 9, 11, .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 22px; height: 22px; }
+  .brand span { color: var(--accent); }
+  nav ul { display: flex; gap: 26px; list-style: none; font-size: .92rem; color: var(--muted); }
+  nav ul a:hover { color: var(--text); }
+
+  /* BUTTONS */
+  .btn { display: inline-block; padding: 13px 26px; border-radius: 10px; font-weight: 600; font-size: .98rem; border: 1px solid transparent; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary { background: var(--accent); color: #001418; box-shadow: 0 0 0 0 var(--accent-dim); }
+  .btn-primary:hover { box-shadow: 0 8px 28px var(--accent-dim), 0 0 0 4px var(--accent-dim); }
+  .btn-ghost { border-color: var(--line); color: var(--text); background: transparent; }
+  .btn-ghost:hover { border-color: var(--accent); }
+
+  /* HERO */
+  .hero { padding: 84px 0 64px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+  .tag { display: inline-block; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-dim); background: var(--accent-dim); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -.02em; margin-bottom: 18px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { color: var(--muted); font-size: 1.1rem; max-width: 480px; margin-bottom: 30px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .fine { margin-top: 14px; font-size: .82rem; color: var(--muted); }
+
+  /* DEMO */
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .stage { height: 250px; border-radius: 10px; display: grid; place-items: center; transition: background .25s ease; border: 1px solid var(--line); }
+  .stage.dark { background: #0a0c0f; }
+  .stage.light { background: #d9dfe4; }
+  .stage.grid {
+    background-color: #0a0c0f;
+    background-image: linear-gradient(#1c252d 1px, transparent 1px), linear-gradient(90deg, #1c252d 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .controls { margin-top: 14px; display: grid; gap: 12px; font-size: .85rem; color: var(--muted); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; }
+  .chip { padding: 6px 12px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: .82rem; }
+  .chip.on { color: var(--accent); border-color: var(--accent); }
+  .swatches { display: flex; gap: 8px; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .sw.on { border-color: #fff; }
+  input[type=range] { accent-color: var(--accent); width: 140px; }
+
+  /* SECTIONS */
+  section { padding: 72px 0; border-top: 1px solid var(--line); }
+  .kicker { color: var(--accent); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 10px; }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); letter-spacing: -.01em; margin-bottom: 36px; max-width: 620px; line-height: 1.2; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; transition: border-color .2s ease, transform .2s ease; }
+  .card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .card h3 { font-size: 1.02rem; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: .93rem; }
+  .ico { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-dim); display: grid; place-items: center; margin-bottom: 16px; }
+  .ico svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .step::before { content: "0" counter(s); display: block; font-size: 1.8rem; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  .step p { color: var(--muted); font-size: .93rem; }
+
+  /* PRICING */
+  .plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 760px; }
+  .plan { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; display: flex; flex-direction: column; }
+  .plan.pro { border-color: var(--accent); box-shadow: 0 0 40px var(--accent-dim); }
+  .plan h3 { font-size: 1.1rem; }
+  .price { font-size: 2.4rem; font-weight: 700; margin: 8px 0 4px; }
+  .price small { font-size: .9rem; font-weight: 400; color: var(--muted); }
+  .plan ul { list-style: none; margin: 18px 0 26px; display: grid; gap: 10px; font-size: .93rem; color: var(--muted); flex: 1; }
+  .plan li::before { content: "+ "; color: var(--accent); font-weight: 700; }
+  .plan .btn { text-align: center; }
+
+  /* FAQ */
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; max-width: 760px; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--accent); }
+  details[open] summary::after { content: "−"; }
+  details p { margin-top: 10px; color: var(--muted); font-size: .95rem; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0; color: var(--muted); font-size: .85rem; }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; padding-top: 48px; }
+    .features, .steps, .plans { grid-template-columns: 1fr; }
+    nav ul { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.5" fill="#00e5ff"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>
+      CROSSHAIR <span>LAB</span>
+    </a>
+    <ul>
+      <li><a href="#funciones">Funciones</a></li>
+      <li><a href="#como-funciona">Cómo funciona</a></li>
+      <li><a href="#precio">Precio</a></li>
+      <li><a href="#faq">Preguntas</a></li>
+    </ul>
+    <a class="btn btn-primary" href="#precio" style="padding:9px 18px;font-size:.88rem;">Descargar</a>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <span class="tag">Para Windows</span>
+      <h1>Diseña la mira que <em>realmente</em> te sirve.</h1>
+      <p class="lead">Editor de miras para FPS con vista previa en distintos fondos, overlay transparente, perfiles en JSON y atajos de teclado. Ajusta, prueba y guarda sin salir del escritorio.</p>
+      <div class="cta">
+        <a class="btn btn-primary" id="btn-download" href="#precio">Descargar gratis</a>
+        <a class="btn btn-ghost" href="#funciones">Ver funciones</a>
+      </div>
+      <p class="fine">Pensado para Valorant y otros FPS. Sin inyección de código en los juegos.</p>
+    </div>
+
+    <div class="demo" aria-label="Demo interactiva de mira">
+      <div class="stage dark" id="stage">
+        <svg id="xh" width="160" height="160" viewBox="-80 -80 160 160" aria-hidden="true"></svg>
+      </div>
+      <div class="controls">
+        <div class="row">
+          <span>Estilo</span>
+          <div class="chips" id="styles">
+            <button class="chip on" data-v="cross">Cruz</button>
+            <button class="chip" data-v="dot">Punto</button>
+            <button class="chip" data-v="circle">Círculo</button>
+            <button class="chip" data-v="combo">Mixta</button>
+          </div>
+        </div>
+        <div class="row">
+          <span>Color</span>
+          <div class="swatches" id="colors"></div>
+        </div>
+        <div class="row">
+          <span>Tamaño</span>
+          <input type="range" id="size" min="6" max="30" value="16">
+        </div>
+        <div class="row">
+          <span>Separación</span>
+          <input type="range" id="gap" min="0" max="14" value="5">
+        </div>
+        <div class="row">
+          <span>Fondo</span>
+          <div class="chips" id="bgs">
+            <button class="chip on" data-v="dark">Oscuro</button>
+            <button class="chip" data-v="light">Claro</button>
+            <button class="chip" data-v="grid">Cuadrícula</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="funciones">
+    <div class="wrap">
+      <div class="kicker">Funciones</div>
+      <h2>Todo lo necesario para afinar tu mira, nada que estorbe.</h2>
+      <div class="features">
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg></div>
+          <h3>Editor de miras</h3>
+          <p>Controla color, tamaño, grosor, separación y contorno. Los cambios se ven al instante.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg></div>
+          <h3>Vista previa con fondos</h3>
+          <p>Comprueba cómo se ve sobre fondo claro, oscuro o cuadrícula antes de entrar a partida.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+          <h3>Perfiles en JSON</h3>
+          <p>Guarda tus miras como archivos JSON. La app recuerda el último perfil que usaste.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <h3>Overlay transparente</h3>
+          <p>Muestra tu mira sobre la pantalla con una ventana transparente y siempre visible.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <h3>Atajos configurables</h3>
+          <p>Muestra u oculta el overlay y cambia de perfil con las teclas que tú elijas.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg></div>
+          <h3>Exportación PNG y JSON</h3>
+          <p>Exporta tu mira como imagen o como perfil. La app valida el archivo antes de guardarlo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como-funciona">
+    <div class="wrap">
+      <div class="kicker">Cómo funciona</div>
+      <h2>De cero a mira lista en tres pasos.</h2>
+      <div class="steps">
+        <div class="step"><h3>Diseña</h3><p>Abre el editor y ajusta estilo, color, tamaño y separación hasta que se vea bien.</p></div>
+        <div class="step"><h3>Prueba</h3><p>Cambia entre fondos en la vista previa y activa el overlay para verla sobre tu escritorio.</p></div>
+        <div class="step"><h3>Guarda</h3><p>Guarda el perfil en JSON, expórtalo a PNG y recárgalo cuando quieras con un atajo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="precio">
+    <div class="wrap">
+      <div class="kicker">Precio</div>
+      <h2>Empieza gratis. Paga una sola vez si quieres más.</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>Gratis</h3>
+          <div class="price">$0</div>
+          <ul>
+            <li>Editor de miras completo</li>
+            <li>Vista previa con 3 fondos</li>
+            <li>Hasta 3 perfiles guardados</li>
+            <li>Exportación a JSON</li>
+          </ul>
+          <a class="btn btn-ghost" id="plan-free" href="#">Descargar gratis</a>
+        </div>
+        <div class="plan pro">
+          <h3>Pro</h3>
+          <div class="price">$2 <small>pago único</small></div>
+          <ul>
+            <li>Todo lo del plan gratis</li>
+            <li>Perfiles ilimitados</li>
+            <li>Overlay transparente</li>
+            <li>Atajos configurables</li>
+            <li>Exportación a PNG</li>
+            <li>Pack de 20 miras incluido</li>
+          </ul>
+          <a class="btn btn-primary" id="plan-pro" href="#">Comprar Pro</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="kicker">Preguntas</div>
+      <h2>Lo que suelen preguntar antes de descargar.</h2>
+      <details>
+        <summary>¿Funciona con pantalla completa exclusiva?</summary>
+        <p>No. Un overlay externo no puede dibujarse sobre un juego en pantalla completa exclusiva. Usa modo ventana sin bordes (borderless) y se muestra sin problema.</p>
+      </details>
+      <details>
+        <summary>¿Modifica o inyecta código en el juego?</summary>
+        <p>No. Crosshair Lab dibuja una ventana transparente encima de la pantalla y no toca los archivos ni la memoria de ningún juego.</p>
+      </details>
+      <details>
+        <summary>¿Qué juegos soporta?</summary>
+        <p>Está pensado para Valorant, pero la mira es solo una superposición, así que sirve en cualquier FPS que corra en ventana sin bordes. Consulta las reglas de cada juego sobre overlays.</p>
+      </details>
+      <details>
+        <summary>¿Dónde se guardan mis perfiles?</summary>
+        <p>Como archivos JSON en tu equipo. Puedes copiarlos, respaldarlos o compartirlos.</p>
+      </details>
+      <details>
+        <summary>¿Qué sistemas operativos soporta?</summary>
+        <p>Windows 10 y 11.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Crosshair Lab · por z4vek</span>
+    <span>Hecho para jugadores, sin relleno.</span>
+  </div>
+</footer>
+
+<script>
+  // ====== CONFIGURA ESTOS DOS ENLACES ANTES DE PUBLICAR ======
+  var DOWNLOAD_URL = "#";   // enlace al .exe gratis (GitHub Releases, itch.io, etc.)
+  var BUY_URL      = "#";   // enlace de compra Pro (Gumroad, itch.io, etc.)
+  // ===========================================================
+
+  ["btn-download", "plan-free"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (DOWNLOAD_URL !== "#") el.href = DOWNLOAD_URL;
+  });
+  if (BUY_URL !== "#") document.getElementById("plan-pro").href = BUY_URL;
+
+  // ====== DEMO DE MIRA ======
+  var COLORS = ["#00e5ff", "#39ff14", "#ff2bd6", "#ffffff", "#ffe600"];
+  var state = { style: "cross", color: COLORS[0], size: 16, gap: 5, bg: "dark" };
+  var svg = document.getElementById("xh");
+  var stage = document.getElementById("stage");
+  var NS = "http://www.w3.org/2000/svg";
+
+  function el(name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function line(x1, y1, x2, y2) {
+    var common = { "stroke-linecap": "butt" };
+    var outline = el("line", Object.assign({ x1: x1, y1: y1, x2: x2, y2: y2, stroke: "#000", "stroke-width": 4.5, opacity: .85 }, common));
+    var main = el("line", Object.assign({ x1: x1, y1: y1, x2: x2, y2: y2, stroke: state.color, "stroke-width": 2.5 }, common));
+    svg.appendChild(outline);
+    svg.appendChild(main);
+  }
+
+  function dot(r) {
+    svg.appendChild(el("circle", { cx: 0, cy: 0, r: r + 1.5, fill: "#000", opacity: .85 }));
+    svg.appendChild(el("circle", { cx: 0, cy: 0, r: r, fill: state.color }));
+  }
+
+  function draw() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var g = state.gap, s = state.size;
+    if (state.style === "cross" || state.style === "combo") {
+      line(0, -g, 0, -(g + s));
+      line(0, g, 0, g + s);
+      line(-g, 0, -(g + s), 0);
+      line(g, 0, g + s, 0);
+    }
+    if (state.style === "dot" || state.style === "combo") dot(state.style === "dot" ? 3 : 2);
+    if (state.style === "circle") {
+      var r = g + s / 2 + 6;
+      svg.appendChild(el("circle", { cx: 0, cy: 0, r: r, fill: "none", stroke: "#000", "stroke-width": 4.5, opacity: .85 }));
+      svg.appendChild(el("circle", { cx: 0, cy: 0, r: r, fill: "none", stroke: state.color, "stroke-width": 2.5 }));
+      dot(2);
+    }
+  }
+
+  function bindChips(containerId, key, after) {
+    var box = document.getElementById(containerId);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".chip");
+      if (!b) return;
+      box.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("on"); });
+      b.classList.add("on");
+      state[key] = b.dataset.v;
+      if (after) after();
+    });
+  }
+
+  bindChips("styles", "style", draw);
+  bindChips("bgs", "bg", function () { stage.className = "stage " + state.bg; });
+
+  var colorBox = document.getElementById("colors");
+  COLORS.forEach(function (c, i) {
+    var d = document.createElement("button");
+    d.className = "sw" + (i === 0 ? " on" : "");
+    d.style.background = c;
+    d.setAttribute("aria-label", "Color " + c);
+    d.addEventListener("click", function () {
+      colorBox.querySelectorAll(".sw").forEach(function (x) { x.classList.remove("on"); });
+      d.classList.add("on");
+      state.color = c;
+      draw();
+    });
+    colorBox.appendChild(d);
+  });
+
+  document.getElementById("size").addEventListener("input", function (e) { state.size = +e.target.value; draw(); });
+  document.getElementById("gap").addEventListener("input", function (e) { state.gap = +e.target.value; draw(); });
+
+  draw();
+</script>
+</body>
+</html>
