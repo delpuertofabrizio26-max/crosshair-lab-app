@@ -1,1 +1,38 @@
 .github/workflows/build.yml
+name: Build CrosshairLab
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install PySide6 pyinstaller
+
+      - name: Compilar el .exe
+        run: pyinstaller --noconsole --onefile --name CrosshairLab crosshair_lab.py
+
+      - name: Guardar el .exe como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrosshairLab
+          path: dist/CrosshairLab.exe
+
+      - name: Adjuntar el .exe al release (solo con tags v*)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/CrosshairLab.exe
