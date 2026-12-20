@@ -1,6 +1,4 @@
-.github/workflows/build.yml
 name: Build CrosshairLab
-
 on:
   workflow_dispatch:
   push:
